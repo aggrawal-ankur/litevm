@@ -25,50 +25,51 @@
 	.globl __vmx_vcpu_run
 	.balign 16
 __vmx_vcpu_run:
-	push %rbp
-	mov  %rsp, %rbp
+	pushq %rbp
+	movq  %rsp, %rbp
 
-	push %r15
-	push %r14
-	push %r13
-	push %r12
-	push %rbx
+	pushq %r15
+	pushq %r14
+	pushq %r13
+	pushq %r12
+	pushq %rbx
 
 	/* Save @vmx for SPEC_CTRL handling */
-	push %rdi
+	pushq %rdi
 
 	/* Save @flags (used for VMLAUNCH vs. VMRESUME and mitigations). */
-	push %rsi
+	pushq %rsi
 
 	/* *rsp=rsi, so it is used to pass flags as a pointer to vmx_update_host_rsp. */
-	lea (%rsp), %rsi
+	leaq (%rsp), %rsi
 	call vmx_update_host_rsp
 
 	/* Reload @vmx, %RDI may be modified by vmx_update_host_rsp().  */
-	mov 8(%rsp), %rdi
+	movq 8(%rsp), %rdi
 
 
 	/*
 	 * Load guest registers. Don't clobber flags. Intentionally 
 	 * omit %rsp as it is context-switched by the hardware.
 	 * The value of `i` is dependent on the position of the 
-	 * register in the vcpu_vmx->vcpu_arch_regs array.
+	 * register in the vcpu_vmx->vcpu_arch_regs array. They can 
+	 * be identified by VCPU_REGS_* enums in kvm_host.h.
 	 */
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rax
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rcx
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rdx
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rbx
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rbp
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rsi
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r8
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r9
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r10
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r11
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r12
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r13
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r14
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %r15
-	mov (vcpu_arch_regs_offs + (i * 8))(%rdi), %rdi
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rax
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rcx
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rdx
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rbx
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rbp
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rsi
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r8
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r9
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r10
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r11
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r12
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r13
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r14
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %r15
+	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rdi
 
 
 	/* Check @flags to see if VMLAUNCH or VMRESUME is needed. */
@@ -88,43 +89,43 @@ __vmx_vcpu_run:
 	jmp .Lvmfail
 
 
-	.type vmx_vmexit STT_NOTYPE
+	.type vmx_vmexit, @notype
 	.globl vmx_vmexit
 	.balign 16
 vmx_vmexit:
 
 	/* Temporarily save guest's RDI on the kernel stack for the vmm. */
-	push %rdi
+	pushq %rdi
 
 	/* Reload @vmx to RDI. */
-	mov 16(%rsp), %rdi
+	movq 16(%rsp), %rdi
 
 	/*
 	 * Save all guest registers, including RDI from the stack. 
 	 * Intentionally * omit %rsp as it is context-switched by 
 	 * the hardware.
 	 */
-	mov %rax, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %rcx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %rdx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %rbx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %rbp, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %rsi, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rax, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rcx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rdx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rbx, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rbp, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %rsi, (vcpu_arch_regs_offs + (i * 8))(%rdi)
 
 	# restored from stack
-	pop (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	popq (vcpu_arch_regs_offs + (i * 8))(%rdi)
 
-	mov %r8,  (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r9,  (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r10, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r11, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r12, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r13, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r14, (vcpu_arch_regs_offs + (i * 8))(%rdi)
-	mov %r15, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r8,  (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r9,  (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r10, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r11, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r12, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r13, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r14, (vcpu_arch_regs_offs + (i * 8))(%rdi)
+	movq %r15, (vcpu_arch_regs_offs + (i * 8))(%rdi)
 
 	/* Clear return value to indicate a successful VM-Exit. */
-	xor %ebx, %ebx
+	xorl %ebx, %ebx
 
 
 .Lclear_regs:
@@ -155,22 +156,22 @@ vmx_vmexit:
 	xorl %r15d, %r15d
 
 	/* Put return value in AX */
-	mov %rbx, %rax
+	movq %rbx, %rax
 
 	/* Unwind the stack */
 
 	/* Pop our saved arguments from the stack */
-	pop %rbx    # remove %rsi (flags)
-	pop %rbx    # remove %rdi (vcpu_vmx)
+	popq %rbx    # remove %rsi (flags)
+	popq %rbx    # remove %rdi (vcpu_vmx)
 
 	/* ... and then the callee-save registers */
-	pop %rbx    # the actual %rbx
-	pop %r12
-	pop %r13
-	pop %r14
-	pop %r15
-	pop %rbp
-	RET
+	popq %rbx    # the actual %rbx
+	popq %r12
+	popq %r13
+	popq %r14
+	popq %r15
+	popq %rbp
+	ret
 
 .Lfixup:
 	cmpb $0, _ASM_RIP(virt_rebooting)
@@ -179,7 +180,7 @@ vmx_vmexit:
 
 .Lvmfail:
 	/* VM-Fail: set return value to 1 */
-	mov $1, %rbx
+	movq $1, %rbx
 	jmp .Lclear_regs
 
 SYM_FUNC_END(__vmx_vcpu_run)
