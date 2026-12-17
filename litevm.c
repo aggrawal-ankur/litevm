@@ -49,7 +49,6 @@ int main(void){
   }
 
   /* [STEP 3]: Create a VM file descriptor. */
-  /* What does this step actually mean! */
   vm_fd = ioctl(dev_kvm_fd, KVM_CREATE_VM, 0);
   if (vm_fd < 0){
     perror("KVM_CREATE_VM");
@@ -75,13 +74,13 @@ int main(void){
     -1, 0
   );
 
-  guest_code_region.slot = 0;
-  guest_code_region.memory_size = GUEST_MEM_SIZE;
-  guest_code_region.userspace_addr = (uint64_t)(guest_mem);
+  guest_code_region.slot            = 0;
+  guest_code_region.memory_size     = GUEST_MEM_SIZE;
+  guest_code_region.userspace_addr  = (uint64_t)(guest_mem);
   guest_code_region.guest_phys_addr = 0;
-  guest_code_region.flags = 0;
+  guest_code_region.flags           = 0;
 
-  if (ioctl(vm_fd, KVM_SET_USER_MEMORY_REGION, &guest_code_region)){
+  if (ioctl(vm_fd, KVM_SET_USER_MEMORY_REGION, &guest_code_region) < 0){
     perror("KVM_SET_USER_MEMORY_REGION");
     return 1;
   }
@@ -89,8 +88,7 @@ int main(void){
   /* [STEP 6]: Populate the guest memory with instructions. */
   memcpy(guest_mem, guest_code, sizeof(guest_code));
 
-  /* [STEP 7]: Create the run context. */
-  /* NEEDS IMPROVEMENT IN THE FRAMING. */
+  /* [STEP 7]: Map kvm_run in userspace. */
   int size = ioctl(dev_kvm_fd, KVM_GET_VCPU_MMAP_SIZE, 0);
   if (size < 0){
     perror("KVM_GET_VCPU_MMAP_SIZE");
@@ -137,7 +135,7 @@ int main(void){
     return 1;
   }
 
-  /* [STEP 10]: Run the VM (or the vCPU). */
+  /* [STEP 10]: Run the vCPU. */
   printf("Starting the VM....\n");
   if (ioctl(vcpu_fd, KVM_RUN, 0) < 0){
     perror("KVM_RUN");
@@ -145,7 +143,7 @@ int main(void){
   }
 
   printf("VM Exited....\n");
-  printf("Exit Reason: %d\n", kvm_run->exit_reason);
+  printf("Expected Exit Reason %d , Actual Exit Reason: %d\n", KVM_EXIT_HLT, kvm_run->exit_reason);
 
   switch (kvm_run->exit_reason){
     case KVM_EXIT_HLT:
@@ -163,6 +161,7 @@ int main(void){
   close(vcpu_fd);
   close(vm_fd);
   close(dev_kvm_fd);
+
   munmap(kvm_run, size);
   munmap(guest_mem, GUEST_MEM_SIZE);
 }
