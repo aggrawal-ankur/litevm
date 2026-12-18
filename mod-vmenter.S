@@ -11,8 +11,8 @@
 .section .noinstr.text, "ax"
 
 /**
- * __vmx_vcpu_run - Run a vCPU via a transition to VMX guest mode
- * [rdi] @vmx:	struct vcpu_vmx *
+ * __vmx_vcpu_run - Make the transition into the VMX non-root mode.
+ * [rdi] @vmx:	struct vcpu_vmx*
  * [rsi] @flags:
  *	KVM_ENTER_VMRESUME:	use VMRESUME instead of VMLAUNCH
  *	KVM_ENTER_SAVE_SPEC_CTRL: save guest SPEC_CTRL into vmx->spec_ctrl
@@ -54,6 +54,8 @@ __vmx_vcpu_run:
 	 * The value of `i` is dependent on the position of the 
 	 * register in the vcpu_vmx->vcpu_arch_regs array. They can 
 	 * be identified by VCPU_REGS_* enums in kvm_host.h.
+	 *
+	 * It is effectively vcpu_vmx->vcpu.arch.regs[i].
 	 */
 	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rax
 	movq (vcpu_arch_regs_offs + (i * 8))(%rdi), %rcx
@@ -89,7 +91,7 @@ __vmx_vcpu_run:
 	jmp .Lvmfail
 
 
-	.type vmx_vmexit, @notype
+	.type  vmx_vmexit, @notype
 	.globl vmx_vmexit
 	.balign 16
 vmx_vmexit:
