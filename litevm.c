@@ -55,6 +55,15 @@ int main(void){
     return 1;
   }
 
+  struct kvm_enable_cap cap = {
+    .cap  = KVM_CAP_X86_DISABLE_EXITS,
+    .args = { KVM_X86_DISABLE_EXITS_HLT },
+  };
+  if (ioctl(vm_fd, KVM_ENABLE_CAP, &cap) < 0){
+    perror("KVM_ENABLE_CAP");
+    return 1;
+  }
+
   /* [STEP 4]: Create a vCPU file descriptor. */
   vcpu_fd = ioctl(vm_fd, KVM_CREATE_VCPU, 0);
   if (vcpu_fd < 0){
