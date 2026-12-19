@@ -110,7 +110,7 @@ int main(void){
     MAP_SHARED,
     vcpu_fd, 0
   );
-  if (!kvm_run){
+  if (kvm_run == MAP_FAILED){
     perror("mmap KVM_GET_VCPU_MMAP_SIZE");
     return 1;
   }
